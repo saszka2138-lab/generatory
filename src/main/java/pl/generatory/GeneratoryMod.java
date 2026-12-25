@@ -7,8 +7,13 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.render.VertexFormat;
+import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.BlockPos;
@@ -67,11 +72,12 @@ public class GeneratoryMod implements ClientModInitializer {
     }
 
     private void rysuj(WorldRenderContext context) {
-        if (PODSWIETLONE.isEmpty() || context.consumers() == null) return;
+        if (PODSWIETLONE.isEmpty()) return;
 
         MatrixStack matrices = context.matrixStack();
         Vec3d kamera = context.camera().getPos();
-        VertexConsumer linie = context.consumers().getBuffer(RenderLayer.getLines());
+        BufferBuilder linie = Tessellator.getInstance()
+                .begin(VertexFormat.DrawMode.LINES, VertexFormats.LINES);
 
         matrices.push();
         matrices.translate(-kamera.x, -kamera.y, -kamera.z);
@@ -80,5 +86,13 @@ public class GeneratoryMod implements ClientModInitializer {
                     0.0f, 1.0f, 0.0f, 1.0f);
         }
         matrices.pop();
+
+        // bez testu glebokosci ramki widac przez sciany
+        RenderSystem.disableDepthTest();
+        RenderSystem.setShader(GameRenderer::getRenderTypeLinesProgram);
+        RenderSystem.lineWidth(2.0f);
+        BufferRenderer.drawWithGlobalProgram(linie.end());
+        RenderSystem.lineWidth(1.0f);
+        RenderSystem.enableDepthTest();
     }
 }
