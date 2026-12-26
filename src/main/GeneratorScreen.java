@@ -25,7 +25,7 @@ import java.util.function.Function;
 /** Menu: kategorie po lewej, kafelek modulu i wysuwane opcje z prawej. */
 public class GeneratorScreen extends Screen {
     private static int wybrany = 0;
-    private static final int KAFELKI = 6;
+    private static final int KAFELKI = 7;
     private static final int RZEDY = (KAFELKI + 2) / 3;
     private boolean ciagnieSuwak = false;
     private static int rzad = 0;    // pierwszy widoczny rzad kafelkow
@@ -54,7 +54,7 @@ public class GeneratorScreen extends Screen {
     private int ox;     // wysuwany panel
     private int oy;
     private boolean opcje = false;
-    private int panel = 0;          // wysuniety: 0 = generatory, 1 = niebo, 2 = czastki, 3 = aspect ratio, 4 = po hicie, 5 = przedmioty
+    private int panel = 0;          // wysuniety: 0 = generatory, 1 = niebo, 2 = czastki, 3 = aspect ratio, 4 = po hicie, 5 = przedmioty, 6 = viewmodel
     private int stronaNieba;        // 0 = styl, 1 = gwiazdy, 2 = obiekty
     private int czekaNaBind = -1;    // ktory kafelek czeka na klawisz, -1 = zaden
     private long startWysuwania;
@@ -91,6 +91,7 @@ public class GeneratorScreen extends Screen {
             else if (panel == 3) initAspect();
             else if (panel == 4) initHit();
             else if (panel == 5) initPrzedmioty();
+            else if (panel == 6) initViewmodel();
             else initOpcje();
         }
     }
@@ -231,6 +232,17 @@ public class GeneratorScreen extends Screen {
                 () -> w.kolorPrzedmiotow == 0xFFFFFF), "ikolor:" + 0xFFFFFF);
         bindowalny(opcjaNieba(w.przedmioty ? "Item glow włączone" : "Item glow wyłączone", 6, 170, 152,
                 () -> w.przedmioty = !w.przedmioty, () -> w.przedmioty), "kafelek5");
+    }
+
+    private void initViewmodel() {
+        Zapis.Wyglad w = Zapis.WYGLAD;
+        wysuwany(new Suwak(ox + 7, oy + 24, "X (na boki)", -1, 1, w.vmX, v -> w.vmX = v));
+        wysuwany(new Suwak(ox + 7, oy + 48, "Y (góra/dół)", -1, 1, w.vmY, v -> w.vmY = v));
+        wysuwany(new Suwak(ox + 7, oy + 72, "Z (dalej/bliżej)", -1, 1, w.vmZ, v -> w.vmZ = v));
+        wysuwany(new Suwak(ox + 7, oy + 96, "Rozmiar", 0.5f, 1.5f, w.vmRozmiar, v -> w.vmRozmiar = v));
+        bindowalny(opcjaNieba("Reset", 6, 122, 152, () -> Zapis.przelacz("vmreset"), () -> false), "vmreset");
+        bindowalny(opcjaNieba(w.viewmodel ? "Viewmodel włączony" : "Viewmodel wyłączony", 6, 170, 152,
+                () -> w.viewmodel = !w.viewmodel, () -> w.viewmodel), "kafelek6");
     }
 
     private void initHit() {
@@ -625,11 +637,10 @@ public class GeneratorScreen extends Screen {
             kartaModulu(context, 3, "Aspect ratio", "Proporcje", "obrazu", w.aspect, mouseX, mouseY);
             kartaModulu(context, 4, "Hit particles", "Cząstki po", "uderzeniu", w.uderzenie, mouseX, mouseY);
             kartaModulu(context, 5, "Item glow", "Wygląd", "przedmiotów", w.przedmioty, mouseX, mouseY);
-            // pasek przewijania, tylko gdy nie wszystko sie miesci
-            if (RZEDY > 2) {
-                pole(context, lewo + 355, gora + 46, 3, 138, 1, 0x20FFFFFF);
-                pole(context, lewo + 355, gora + 46 + rzad * 138 / RZEDY, 3, 2 * 138 / RZEDY, 1, alfa(0xFF, k));
-            }
+            kartaModulu(context, 6, "Viewmodel", "Ręka jak", "w CS", w.viewmodel, mouseX, mouseY);
+            // pasek przewijania
+            pole(context, lewo + 355, gora + 46, 3, 138, 1, 0x20FFFFFF);
+            pole(context, lewo + 355, gora + 46 + rzad * 138 / RZEDY, 3, 2 * 138 / RZEDY, 1, alfa(0xFF, k));
         }
 
         if (opcje) {
@@ -692,12 +703,16 @@ public class GeneratorScreen extends Screen {
         Zapis.Wyglad w = Zapis.WYGLAD;
         if (nr == 4) return w.klawisze.getOrDefault("uderzenie", -1);
         if (nr == 5) return w.klawisze.getOrDefault("przedmioty", -1);
+        if (nr == 6) return w.klawisze.getOrDefault("viewmodel", -1);
         return nr == 0 ? w.bind : nr == 1 ? w.bindNiebo : nr == 2 ? w.bindCzastki : w.bindAspect;
     }
 
     private static void ustawBind(int nr, int kod) {
         Zapis.Wyglad w = Zapis.WYGLAD;
-        if (nr == 5) {
+        if (nr == 6) {
+            if (kod == -1) w.klawisze.remove("viewmodel");
+            else w.klawisze.put("viewmodel", kod);
+        } else if (nr == 5) {
             if (kod == -1) w.klawisze.remove("przedmioty");
             else w.klawisze.put("przedmioty", kod);
         } else if (nr == 4) {
@@ -798,6 +813,22 @@ public class GeneratorScreen extends Screen {
                 clearAndInit();
             } else if (button == 2) {
                 czekaNaBind = 5;
+            }
+            return true;
+        }
+        if (naKarcie(6, mx, my)) {
+            if (button == 0) {
+                w.viewmodel = !w.viewmodel;
+                Zapis.zapiszWyglad();
+                if (opcje) clearAndInit();
+            } else if (button == 1) {
+                opcje = !opcje || panel != 6;
+                panel = 6;
+                czekaNaBind = -1;
+                startWysuwania = Util.getMeasuringTimeMs();
+                clearAndInit();
+            } else if (button == 2) {
+                czekaNaBind = 6;
             }
             return true;
         }
@@ -941,6 +972,8 @@ public class GeneratorScreen extends Screen {
             } else if (panel == 3) {
                 context.drawTextWithShadow(textRenderer, "ASPECT RATIO", px + 8, oy + 8, kolorGui());
                 context.drawTextWithShadow(textRenderer, "<1 szerzej, >1 węziej", px + 5, oy + 26, 0x9AA7B8);
+            } else if (panel == 6) {
+                context.drawTextWithShadow(textRenderer, "VIEWMODEL", px + 8, oy + 8, kolorGui());
             } else if (panel == 5) {
                 context.drawTextWithShadow(textRenderer, "ITEM GLOW", px + 8, oy + 8, kolorGui());
                 context.drawTextWithShadow(textRenderer, "Kolor", px + 8, oy + 90, 0x9AA7B8);
