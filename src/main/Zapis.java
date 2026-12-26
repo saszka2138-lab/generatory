@@ -21,7 +21,7 @@ public class Zapis {
 
     /** Ustawienia wygladu okna. */
     public static class Wyglad {
-        public int kolor = 0xAA55FF; // -1 = taki jak wybrany generator
+        public int kolor = 0x6070F0; // -1 = taki jak wybrany generator
         public int skala = 100;
         public boolean matowy = false;
         public int tlo = -1;            // styl tla GUI, -1 = wedlug starego pola matowy
@@ -67,8 +67,15 @@ public class Zapis {
         public int kryciePrzedmiotow = 100;      // 25 - 100 procent
         public boolean matowePrzedmioty = false;
         public int mocSwiecenia = 2;             // 1 - 3
+        public boolean fullbright = false, autoSprint = false, zoom = false, hud = false;
+        public boolean klawiszeHud = false, celownik = false, alertZbroi = false, niskieHp = false, skok = false, slad = false, dzwiek = false, respawn = false;
+        public boolean hitColor = false;
+        public int kolorTrafienia = 0xFF0000; // podswietlenie trafionego
+        public boolean bezTrzesienia = false, bezOgnia = false;
         public boolean viewmodel = false;
         public float vmX = 0f, vmY = 0f, vmZ = 0f; // -1 .. 1
+        public float vmOffX = 0f, vmOffY = 0f, vmOffZ = 0f;
+        public float vmOffRozmiar = 1f;
         public float vmRozmiar = 1f;             // 0.5 .. 1.5
     }
 
@@ -83,8 +90,23 @@ public class Zapis {
             case "imatowe" -> w.matowePrzedmioty = !w.matowePrzedmioty;
             case "ikrycie" -> w.kryciePrzedmiotow = w.kryciePrzedmiotow <= 25 ? 100 : w.kryciePrzedmiotow - 25;
             case "imoc" -> w.mocSwiecenia = w.mocSwiecenia % 3 + 1;
+            case "fullbright" -> w.fullbright = !w.fullbright;
+            case "autosprint" -> w.autoSprint = !w.autoSprint;
+            case "zoom" -> w.zoom = !w.zoom;
+            case "hud" -> w.hud = !w.hud;
+            case "beztrzesienia" -> w.bezTrzesienia = !w.bezTrzesienia;
+            case "bezognia" -> w.bezOgnia = !w.bezOgnia;
+            case "klawiszehud" -> w.klawiszeHud = !w.klawiszeHud;
+            case "celownik" -> w.celownik = !w.celownik;
+            case "alertzbroi" -> w.alertZbroi = !w.alertZbroi;
+            case "niskiehp" -> w.niskieHp = !w.niskieHp;
+            case "skok" -> w.skok = !w.skok;
+            case "slad" -> w.slad = !w.slad;
+            case "dzwiek" -> w.dzwiek = !w.dzwiek;
+            case "respawn" -> w.respawn = !w.respawn;
+            case "hitcolor" -> w.hitColor = !w.hitColor;
             case "viewmodel" -> w.viewmodel = !w.viewmodel;
-            case "vmreset" -> { w.vmX = 0; w.vmY = 0; w.vmZ = 0; w.vmRozmiar = 1; }
+            case "vmreset" -> { w.vmX = 0; w.vmY = 0; w.vmZ = 0; w.vmRozmiar = 1; w.vmOffX = 0; w.vmOffY = 0; w.vmOffZ = 0; w.vmOffRozmiar = 1; }
             case "uderzenie" -> w.uderzenie = !w.uderzenie;
             case "spadanie" -> w.spadanie = !w.spadanie;
             case "mruganie" -> w.mruganie = !w.mruganie;
@@ -128,6 +150,7 @@ public class Zapis {
             case "ksztalt" -> w.stylCzastek = n;
             case "kolor" -> w.kolorCzastek = n;
             case "hksztalt" -> w.stylHit = n;
+            case "tkolor" -> w.kolorTrafienia = n;
             case "hkolor" -> w.kolorHit = n;
             case "gwkolor" -> w.kolorGwiazd = n;
             case "gui" -> w.kolor = n;

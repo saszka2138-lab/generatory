@@ -41,10 +41,11 @@ public class GeneratoryMod implements ClientModInitializer {
     public void onInitializeClient() {
         Zapis.wczytaj();
         Efekty.start();
+        Dodatki.start();
 
         // menu pod prawym shiftem (mozna zmienic w ustawieniach sterowania)
         otworz = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "Menu TwixVIS", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "TwixVIS"));
+                "Menu KVXCvis", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "KVXCvis"));
 
         ClientTickEvents.END_CLIENT_TICK.register(this::klawisze);
 

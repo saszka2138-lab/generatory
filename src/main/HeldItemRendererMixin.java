@@ -25,9 +25,11 @@ public class HeldItemRendererMixin {
         if (!w.viewmodel) return;
         Arm ramie = reka == Hand.MAIN_HAND ? gracz.getMainArm() : gracz.getMainArm().getOpposite();
         float strona = ramie == Arm.RIGHT ? 1 : -1;
-        float s = Math.max(0.5f, Math.min(1.5f, w.vmRozmiar));
+        boolean glowna = reka == Hand.MAIN_HAND;
+        float s = Math.max(0.5f, Math.min(1.5f, glowna ? w.vmRozmiar : w.vmOffRozmiar));
         // X: od srodka ekranu, Y: w gore, Z: dalej od kamery
-        matrices.translate(strona * w.vmX * 0.5f, w.vmY * 0.4f, -w.vmZ * 0.6f);
+        matrices.translate(strona * (glowna ? w.vmX : w.vmOffX) * 0.5f, (glowna ? w.vmY : w.vmOffY) * 0.4f,
+                -(glowna ? w.vmZ : w.vmOffZ) * 0.6f);
         matrices.translate(strona * 0.56f, -0.52f, -0.72f);
         matrices.scale(s, s, s);
         matrices.translate(-strona * 0.56f, 0.52f, 0.72f);
