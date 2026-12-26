@@ -71,6 +71,7 @@ public class Zapis {
         public boolean klawiszeHud = false, celownik = false, alertZbroi = false, niskieHp = false, skok = false, slad = false, dzwiek = false, respawn = false;
         public boolean hitColor = false;
         public int kolorTrafienia = 0xFF0000; // podswietlenie trafionego
+        public Map<String, Integer> opcje = new HashMap<>(); // opcje modulow
         public boolean bezTrzesienia = false, bezOgnia = false;
         public boolean viewmodel = false;
         public float vmX = 0f, vmY = 0f, vmZ = 0f; // -1 .. 1

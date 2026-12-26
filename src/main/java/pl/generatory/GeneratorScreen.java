@@ -29,8 +29,8 @@ public class GeneratorScreen extends Screen {
     private static int rzad = 0;    // pierwszy widoczny rzad kafelkow
 
     private static int kategoria = 0;   // 0 = wszystkie, 1 = swiat, 2 = efekty, 3 = obraz
-    private static final String[] KATEGORIE = {"Wszystkie", "Świat", "Efekty", "Obraz"};
-    private static final int[][] W_KATEGORII = {{0, 1, 2, 3, 4, 21, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20}, {0, 1, 7, 8, 20}, {2, 4, 21, 17, 18, 19}, {3, 5, 6, 9, 10, 11, 12, 13, 14, 15, 16}};
+    private static final String[] KATEGORIE = {"Świat", "Efekty", "Obraz", "HUD"};
+    private static final int[][] W_KATEGORII = {{0, 1, 7, 8, 20}, {2, 4, 21, 17, 18, 19}, {3, 5, 6, 9, 11, 12}, {10, 13, 14, 15, 16}};
     private static final String[] MODULY = {"Generatory", "Niebo", "Cząstki", "Aspect ratio",
             "Hit particles", "Item glow", "Viewmodel",
             "Fullbright", "AutoSprint", "Zoom", "HUD", "No shake", "No fire",
@@ -45,19 +45,21 @@ public class GeneratorScreen extends Screen {
         List<Integer> wynik = new ArrayList<>();
         String fraza = szukaj.trim().toLowerCase(java.util.Locale.ROOT);
         // szukanie przeglada wszystkie kategorie
-        for (int nr : W_KATEGORII[fraza.isEmpty() ? kategoria : 0]) {
+        for (int nr = 0; nr < MODULY.length; nr++) {
+            int numer = nr;
+            if (fraza.isEmpty() && java.util.Arrays.stream(W_KATEGORII[kategoria]).noneMatch(i -> i == numer)) continue;
             if (MODULY[nr].toLowerCase(java.util.Locale.ROOT).contains(fraza)) wynik.add(nr);
         }
         return wynik;
     }
 
     private static int rzedy() {
-        return Math.max(2, (lista().size() + 2) / 3);
+        return Math.max(3, (lista().size() + 2) / 3);
     }
 
     private static boolean widoczny(int nr) {
         int p = lista().indexOf(nr);
-        return p >= 0 && p / 3 >= rzad && p / 3 < rzad + 2;
+        return p >= 0 && p / 3 >= rzad && p / 3 < rzad + 3;
     }
     private static boolean zakladkaWyglad = false;
     private static final int[] KOLORY = {
@@ -88,6 +90,29 @@ public class GeneratorScreen extends Screen {
     private final List<ClickableWidget> wysuwane = new ArrayList<>();
     private final List<Integer> bazoweX = new ArrayList<>();
 
+    private static final net.minecraft.text.Style STYL =
+            net.minecraft.text.Style.EMPTY.withFont(net.minecraft.util.Identifier.of("kvxcvis", "gui"));
+
+    private static Text czcionka(String s) {
+        return Text.literal(s).setStyle(STYL);
+    }
+
+    private static void napis(DrawContext c, net.minecraft.client.font.TextRenderer tr, String s, int x, int y, int kolor) {
+        c.drawText(tr, czcionka(s), x, y, kolor, false);
+    }
+
+    private static void napis(DrawContext c, net.minecraft.client.font.TextRenderer tr, Text t, int x, int y, int kolor) {
+        napis(c, tr, t.getString(), x, y, kolor);
+    }
+
+    private static void srodek(DrawContext c, net.minecraft.client.font.TextRenderer tr, String s, int x, int y, int kolor) {
+        napis(c, tr, s, x - tr.getWidth(czcionka(s)) / 2, y, kolor);
+    }
+
+    private static void srodek(DrawContext c, net.minecraft.client.font.TextRenderer tr, Text t, int x, int y, int kolor) {
+        srodek(c, tr, t.getString(), x, y, kolor);
+    }
+
     public GeneratorScreen() {
         super(Text.literal("KVXCvis"));
     }
@@ -115,7 +140,8 @@ public class GeneratorScreen extends Screen {
                     Text.literal("Szukaj"));
             szukajka.setDrawsBackground(false);
             szukajka.setMaxLength(20);
-            szukajka.setPlaceholder(Text.literal("Szukaj..."));
+            szukajka.setPlaceholder(czcionka("Szukaj..."));
+            szukajka.setRenderTextProvider((t, i) -> czcionka(t).asOrderedText());
             szukajka.setText(szukaj);
             szukajka.setChangedListener(t -> {
                 szukaj = t;
@@ -132,6 +158,7 @@ public class GeneratorScreen extends Screen {
             else if (panel == 5) initPrzedmioty();
             else if (panel == 6) initViewmodel();
             else if (panel == 7) initHitColor();
+            else if (panel >= 100) initProsty(panel - 100);
             else initOpcje();
         }
     }
@@ -323,6 +350,16 @@ public class GeneratorScreen extends Screen {
                 () -> w.rozmiarHit = (w.rozmiarHit + 1) % 4, () -> false), "hwielkosc");
         bindowalny(opcjaNieba(w.uderzenie ? "Hit particles włączone" : "Hit particles wyłączone", 6, 170, 152,
                 () -> w.uderzenie = !w.uderzenie, () -> w.uderzenie), "kafelek4");
+    }
+
+    private void initProsty(int nr) {
+        String[][] lista = Opcje.LISTA[nr - 7];
+        for (int i = 0; i < lista.length; i++) {
+            String[] o = lista[i];
+            int teraz = Math.floorMod(Opcje.o(o[0]), o.length - 2);
+            opcjaNieba(o[1] + ": " + o[teraz + 2], 6, 28 + i * 22, 152,
+                    () -> Zapis.WYGLAD.opcje.put(o[0], (teraz + 1) % (o.length - 2)), () -> false);
+        }
     }
 
     private void initHitColor() {
@@ -570,30 +607,57 @@ public class GeneratorScreen extends Screen {
         c.fill(x + w - 1 - j, y + h - 1 - i, x + w - j, y + h - i, k);
     }
 
-    /** Wypelniony prostokat z gladkimi rogami. */
-    private static void pole(DrawContext c, int x, int y, int w, int h, int r, int kolor) {
-        c.fill(x, y + r, x + w, y + h - r, kolor);
-        c.fill(x + r, y, x + w - r, y + r, kolor);
-        c.fill(x + r, y + h - r, x + w - r, y + h, kolor);
-        for (int i = 0; i < r; i++) {
-            for (int j = 0; j < r; j++) {
-                rogi(c, x, y, w, h, i, j, kolor, pokrycie(r, i, j));
-            }
-        }
+    private static float gestosc = 1;   // ile pikseli ekranu ma jednostka menu
+
+    /** Wciecie wiersza i w narozniku o promieniu r. */
+    private static float wciecie(int r, int i) {
+        float d = r - i - 0.5f;
+        return d <= 0 ? 0 : (float) (r - Math.sqrt(Math.max(0, r * r - d * d)));
     }
 
-    /** Cienka ramka z gladkimi rogami. */
-    private static void rama(DrawContext c, int x, int y, int w, int h, int r, int kolor) {
-        c.fill(x + r, y, x + w - r, y + 1, kolor);
-        c.fill(x + r, y + h - 1, x + w - r, y + h, kolor);
-        c.fill(x, y + r, x + 1, y + h - r, kolor);
-        c.fill(x + w - 1, y + r, x + w, y + h - r, kolor);
-        for (int i = 0; i < r; i++) {
-            for (int j = 0; j < r; j++) {
-                float wewnatrz = i > 0 && j > 0 ? pokrycie(r - 1, i - 1, j - 1) : 0;
-                rogi(c, x, y, w, h, i, j, kolor, pokrycie(r, i, j) - wewnatrz);
+    private static void ksztalt(DrawContext c, int x, int y, int w, int h, int r, int kolor, boolean obwod) {
+        float g = gestosc;
+        c.getMatrices().push();
+        c.getMatrices().scale(1 / g, 1 / g, 1);
+        int x0 = Math.round(x * g), y0 = Math.round(y * g);
+        int x1 = Math.round((x + w) * g), y1 = Math.round((y + h) * g);
+        int pr = Math.min(Math.round(r * g), Math.min(x1 - x0, y1 - y0) / 2);
+        int gr = Math.max(1, Math.round(g * 0.6f));
+        int a = kolor >>> 24;
+        for (int py = y0; py < y1; py++) {
+            int i = Math.min(py - y0, y1 - 1 - py);
+            if (i >= pr && !obwod) {
+                // caly prosty srodek jednym prostokatem
+                int koniec = y1 - pr;
+                c.fill(x0, py, x1, koniec, kolor);
+                py = koniec - 1;
+                continue;
+            }
+            float wc = i < pr ? wciecie(pr, i) : 0;
+            int calk = (int) Math.ceil(wc);
+            int skraj = alfa(Math.round(a * (calk - wc)), kolor);
+            if (calk > 0 && (skraj >>> 24) > 0) {
+                c.fill(x0 + calk - 1, py, x0 + calk, py + 1, skraj);
+                c.fill(x1 - calk, py, x1 - calk + 1, py + 1, skraj);
+            }
+            if (!obwod || i < gr) {
+                c.fill(x0 + calk, py, x1 - calk, py + 1, kolor);
+            } else {
+                int dalej = i < pr ? (int) Math.ceil(wciecie(pr, i - gr)) : 0;
+                int ile = Math.max(gr, dalej - calk);
+                c.fill(x0 + calk, py, x0 + calk + ile, py + 1, kolor);
+                c.fill(x1 - calk - ile, py, x1 - calk, py + 1, kolor);
             }
         }
+        c.getMatrices().pop();
+    }
+
+    private static void pole(DrawContext c, int x, int y, int w, int h, int r, int kolor) {
+        ksztalt(c, x, y, w, h, r, kolor, false);
+    }
+
+    private static void rama(DrawContext c, int x, int y, int w, int h, int r, int kolor) {
+        ksztalt(c, x, y, w, h, r, kolor, true);
     }
 
     /** Miekka poswiata dookola. */
@@ -685,11 +749,11 @@ public class GeneratorScreen extends Screen {
     }
 
     private int kartaY(int nr) {
-        return gora + 46 + (Math.max(0, lista().indexOf(nr)) / 3 - rzad) * 72;
+        return gora + 46 + (Math.max(0, lista().indexOf(nr)) / 3 - rzad) * 53;
     }
 
     private boolean naKarcie(int nr, double x, double y) {
-        return !zakladkaWyglad && widoczny(nr) && x >= kartaX(nr) && x < kartaX(nr) + 102 && y >= kartaY(nr) && y < kartaY(nr) + 66;
+        return !zakladkaWyglad && widoczny(nr) && x >= kartaX(nr) && x < kartaX(nr) + 102 && y >= kartaY(nr) && y < kartaY(nr) + 48;
     }
 
     @Override
@@ -698,6 +762,7 @@ public class GeneratorScreen extends Screen {
         if (Zapis.WYGLAD.styl() == 0 || Zapis.WYGLAD.styl() == 4) applyBlur(delta);
         int k = kolorGui();
         akcent = k;
+        gestosc = (float) client.getWindow().getScaleFactor() * skala;
         tafla(context, lewo, gora, 420, 210);
         // jasniejszy pasek boczny i linie podzialu
         pole(context, lewo + 1, gora + 1, 87, 208, 9, 0x12FFFFFF);
@@ -729,13 +794,13 @@ public class GeneratorScreen extends Screen {
             kartaModulu(context, 20, "AutoRespawn", "Sam", "odradza", w.respawn, mouseX, mouseY);
             kartaModulu(context, 21, "HitColor", "Kolor ciała", "po ciosie", w.hitColor, mouseX, mouseY);
             if (lista().isEmpty()) {
-                context.drawTextWithShadow(textRenderer, "Brak wyników", lewo + 98, gora + 50, 0x8D8FA0);
+                napis(context, textRenderer, "Brak wyników", lewo + 98, gora + 50, 0x8D8FA0);
             }
             pole(context, lewo + 306, gora + 9, 108, 19, 6, 0xFF1C1D26);
             rama(context, lewo + 306, gora + 9, 108, 19, 6, 0x22FFFFFF);
             // pasek przewijania
             pole(context, lewo + 416, gora + 46, 5, 138, 2, 0x20FFFFFF);
-            pole(context, lewo + 416, gora + 46 + rzad * 138 / rzedy(), 5, 2 * 138 / rzedy(), 2, alfa(0xFF, k));
+            pole(context, lewo + 416, gora + 46 + rzad * 138 / rzedy(), 5, 3 * 138 / rzedy(), 2, alfa(0xFF, k));
         }
 
         if (opcje) {
@@ -767,28 +832,38 @@ public class GeneratorScreen extends Screen {
         int y = kartaY(nr);
         int k = kolorGui();
         boolean najechany = naKarcie(nr, mouseX, mouseY);
-        pole(context, x, y, 102, 66, 8, najechany ? 0xFF2A2B37 : 0xFF1C1D26);
-        if (wl) context.fillGradient(x + 2, y + 8, x + 100, y + 58, alfa(0x34, k), alfa(0x06, k));
-        rama(context, x, y, 102, 66, 8, wl ? alfa(0xB0, k) : najechany ? 0x50FFFFFF : 0x1CFFFFFF);
-        context.drawTextWithShadow(textRenderer, nazwa, x + 7, y + 10, 0xFFFFFF);
-        context.drawTextWithShadow(textRenderer, opis1, x + 7, y + 28, 0x9A9DB0);
-        context.drawTextWithShadow(textRenderer, opis2, x + 7, y + 39, 0x9A9DB0);
+        pole(context, x, y, 102, 48, 10, wl ? alfa(0xC0, k) : najechany ? 0xFF3A3B48 : 0xFF2A2B36);
+        pole(context, x + 1, y + 1, 100, 46, 9, najechany ? 0xFF2A2B37 : 0xFF1C1D26);
+        if (wl) pole(context, x + 1, y + 1, 100, 46, 9, alfa(0x26, k));
+        napis(context, textRenderer, nazwa, x + 7, y + 9, 0xFFFFFF);
 
-        // przelacznik w prawym gornym rogu
         suwaki[nr] += ((wl ? 1 : 0) - suwaki[nr]) * 0.25f;
         int sx = x + 75;
-        int sy = y + 8;
-        pole(context, sx, sy, 22, 11, 5, mieszaj(0xFF34364A, k, suwaki[nr]));
+        int sy = y + 7;
+        pole(context, sx, sy, 22, 11, 5, mieszaj(0xFF3A3C50, k, suwaki[nr]));
         pole(context, sx + 2 + Math.round(11 * suwaki[nr]), sy + 2, 7, 7, 3, 0xFFFFFFFF);
 
-        // klawisz w prawym dolnym rogu
+        int miejsce = 90;
         if (czekaNaBind == nr || bind(nr) != -1) {
-            String klawisz = czekaNaBind == nr ? "..." : textRenderer.trimToWidth(nazwaKlawisza(nr), 40);
-            int szer = textRenderer.getWidth(klawisz) + 8;
-            pole(context, x + 97 - szer, y + 51, szer, 11, 5, 0x22FFFFFF);
-            context.drawTextWithShadow(textRenderer, klawisz, x + 101 - szer, y + 53,
-                    czekaNaBind == nr ? 0xFFFF55 : 0xCCCCCC);
+            String klawisz = czekaNaBind == nr ? "..." : textRenderer.trimToWidth(nazwaKlawisza(nr), 30);
+            int szer = textRenderer.getWidth(czcionka(klawisz)) + 8;
+            pole(context, x + 96 - szer, y + 31, szer, 12, 6, 0x28FFFFFF);
+            napis(context, textRenderer, klawisz, x + 100 - szer, y + 33, czekaNaBind == nr ? 0xFFFF55 : 0xCCCCCC);
+            miejsce -= szer + 2;
         }
+        // opis mniejsza czcionka, przyciety do szerokosci karty
+        String opis = opis1 + " " + opis2;
+        if (textRenderer.getWidth(czcionka(opis)) * 0.75f > miejsce) {
+            while (opis.length() > 1 && textRenderer.getWidth(czcionka(opis + "...")) * 0.75f > miejsce) {
+                opis = opis.substring(0, opis.length() - 1);
+            }
+            opis += "...";
+        }
+        context.getMatrices().push();
+        context.getMatrices().translate(x + 7, y + 34, 0);
+        context.getMatrices().scale(0.75f, 0.75f, 1);
+        napis(context, textRenderer, opis, 0, 0, 0x9A9DB0);
+        context.getMatrices().pop();
     }
 
     private static int bind(int nr) {
@@ -829,7 +904,7 @@ public class GeneratorScreen extends Screen {
     public boolean mouseClicked(double x, double y, int button) {
         double mx = x / skala;
         double my = y / skala;
-        if (button == 0 && rzedy() > 2 && !zakladkaWyglad && mx >= lewo + 413 && mx <= lewo + 424
+        if (button == 0 && rzedy() > 3 && !zakladkaWyglad && mx >= lewo + 413 && mx <= lewo + 424
                 && my >= gora + 46 && my <= gora + 184) {
             ciagnieSuwak = true;
             przesunSuwak(my);
@@ -854,9 +929,10 @@ public class GeneratorScreen extends Screen {
                 Zapis.przelacz(PROSTE[nr - 7]);
                 Zapis.zapiszWyglad();
                 if (opcje) clearAndInit();
-            } else if (button == 1 && nr == 21) {
-                opcje = !opcje || panel != 7;
-                panel = 7;
+            } else if (button == 1) {
+                int nowy = nr == 21 ? 7 : 100 + nr;
+                opcje = !opcje || panel != nowy;
+                panel = nowy;
                 czekaNaBind = -1;
                 startWysuwania = Util.getMeasuringTimeMs();
                 clearAndInit();
@@ -971,8 +1047,8 @@ public class GeneratorScreen extends Screen {
     }
 
     private void przesunSuwak(double my) {
-        int nowy = (int) Math.round((my - gora - 46) / 138.0 * rzedy() - 1);
-        rzad = Math.max(0, Math.min(rzedy() - 2, nowy));
+        int nowy = (int) Math.round((my - gora - 46) / 138.0 * rzedy() - 1.5);
+        rzad = Math.max(0, Math.min(rzedy() - 3, nowy));
     }
 
     @Override
@@ -980,7 +1056,7 @@ public class GeneratorScreen extends Screen {
         double mx = x / skala;
         double my = y / skala;
         if (!zakladkaWyglad && pionowo != 0 && (!opcje || mx < ox)) {
-            rzad = Math.max(0, Math.min(rzedy() - 2, rzad - (int) Math.signum(pionowo)));
+            rzad = Math.max(0, Math.min(rzedy() - 3, rzad - (int) Math.signum(pionowo)));
             return true;
         }
         return super.mouseScrolled(mx, my, poziomo, pionowo);
@@ -1054,66 +1130,70 @@ public class GeneratorScreen extends Screen {
         context.getMatrices().scale(skala * zoom, skala * zoom, 1);
         super.render(context, (int) (mouseX / skala), (int) (mouseY / skala), delta);
 
-        context.drawTextWithShadow(textRenderer, "KVXCvis", lewo + 12, gora + 14, 0xFFFFFF);
-        context.drawTextWithShadow(textRenderer, "FUNKCJE", lewo + 12, gora + 30, 0x6E7084);
-        context.drawTextWithShadow(textRenderer, "INNE", lewo + 12, gora + 117, 0x6E7084);
+        pole(context, lewo + 8, gora + 9, 17, 17, 8, akcent);
+        srodek(context, textRenderer, "K", lewo + 17, gora + 14, 0xFFFFFF);
+        napis(context, textRenderer, "KVXCvis", lewo + 30, gora + 14, 0xFFFFFF);
+        napis(context, textRenderer, "FUNKCJE", lewo + 12, gora + 30, 0x6E7084);
+        napis(context, textRenderer, "INNE", lewo + 12, gora + 117, 0x6E7084);
         if (client != null && client.player != null) {
-            context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(
+            napis(context, textRenderer, textRenderer.trimToWidth(
                     client.player.getName().getString(), 74), lewo + 12, gora + 192, 0xFBBF24);
         }
-        context.drawTextWithShadow(textRenderer, zakladkaWyglad ? "Wygląd" : KATEGORIE[kategoria],
+        napis(context, textRenderer, zakladkaWyglad ? "Wygląd" : KATEGORIE[kategoria],
                 lewo + 98, gora + 10, 0xFFFFFF);
-        context.drawTextWithShadow(textRenderer,
+        napis(context, textRenderer,
                 zakladkaWyglad ? "kolor, skala i tło" : "LPM włącz • PPM opcje • scroll bind",
                 lewo + 98, gora + 23, 0x8D8FA0);
         if (czekaOpcja != null || czekaNaBind != -1) {
-            context.drawTextWithShadow(textRenderer, "Naciśnij klawisz (Esc usuwa)", lewo + 98, gora + 194, 0xFFFF55);
+            napis(context, textRenderer, "Naciśnij klawisz (Esc usuwa)", lewo + 98, gora + 201, 0xFFFF55);
         } else if (!zakladkaWyglad) {
-            context.drawTextWithShadow(textRenderer, "Scroll na opcji = ustaw bind", lewo + 98, gora + 194, 0x8D8690);
+            napis(context, textRenderer, "PPM = opcje, scroll = bind", lewo + 98, gora + 201, 0x8D8690);
         }
         if (zakladkaWyglad) rysujWyglad(context);
         if (opcje) {
             int px = ox + przesuniecie();
             if (panel == 1) {
-                context.drawTextWithShadow(textRenderer, "NIEBO", px + 8, oy + 8, kolorGui());
+                napis(context, textRenderer, "NIEBO", px + 8, oy + 8, kolorGui());
                 if (stronaNieba == 1) {
-                    context.drawTextWithShadow(textRenderer, "Gwiazdy i krycie", px + 8, oy + 22, 0x9AA7B8);
+                    napis(context, textRenderer, "Gwiazdy i krycie", px + 8, oy + 22, 0x9AA7B8);
                 }
                 if (stronaNieba == 2) {
-                    context.drawTextWithShadow(textRenderer, "Obiekty (można kilka)", px + 8, oy + 22, 0x9AA7B8);
-                    context.drawTextWithShadow(textRenderer, "Kolor gwiazd", px + 8, oy + 138, 0x9AA7B8);
+                    napis(context, textRenderer, "Obiekty (można kilka)", px + 8, oy + 22, 0x9AA7B8);
+                    napis(context, textRenderer, "Kolor gwiazd", px + 8, oy + 138, 0x9AA7B8);
                     for (int i = 0; i < KOLORY_GWIAZD.length; i++) {
                         pole(context, px + 9 + i * 19, oy + 152, 13, 12, 3, 0xFF000000 | KOLORY_GWIAZD[i]);
                     }
                 }
             } else if (panel == 3) {
-                context.drawTextWithShadow(textRenderer, "ASPECT RATIO", px + 8, oy + 8, kolorGui());
-                context.drawTextWithShadow(textRenderer, "<1 szerzej, >1 węziej", px + 5, oy + 26, 0x9AA7B8);
+                napis(context, textRenderer, "ASPECT RATIO", px + 8, oy + 8, kolorGui());
+                napis(context, textRenderer, "<1 szerzej, >1 węziej", px + 5, oy + 26, 0x9AA7B8);
             } else if (panel == 6) {
-                context.drawTextWithShadow(textRenderer, "VIEWMODEL", px + 8, oy + 8, kolorGui());
+                napis(context, textRenderer, "VIEWMODEL", px + 8, oy + 8, kolorGui());
             } else if (panel == 5) {
-                context.drawTextWithShadow(textRenderer, "ITEM GLOW", px + 8, oy + 8, kolorGui());
-                context.drawTextWithShadow(textRenderer, "Kolor", px + 8, oy + 90, 0x9AA7B8);
+                napis(context, textRenderer, "ITEM GLOW", px + 8, oy + 8, kolorGui());
+                napis(context, textRenderer, "Kolor", px + 8, oy + 90, 0x9AA7B8);
                 for (int i = 0; i < KOLORY.length; i++) {
                     pole(context, px + 9 + i * 19, oy + 102, 13, 12, 3, 0xFF000000 | KOLORY[i]);
                 }
+            } else if (panel >= 100) {
+                napis(context, textRenderer, MODULY[panel - 100], px + 8, oy + 8, kolorGui());
             } else if (panel == 7) {
-                context.drawTextWithShadow(textRenderer, "HIT COLOR", px + 8, oy + 8, kolorGui());
-                context.drawTextWithShadow(textRenderer, "Kolor ciała", px + 8, oy + 26, 0x9AA7B8);
+                napis(context, textRenderer, "HIT COLOR", px + 8, oy + 8, kolorGui());
+                napis(context, textRenderer, "Kolor ciała", px + 8, oy + 26, 0x9AA7B8);
                 for (int i = 0; i < KOLORY.length; i++) {
                     pole(context, px + 9 + i * 19, oy + 40, 13, 12, 3, 0xFF000000 | KOLORY[i]);
                 }
             } else if (panel == 4) {
-                context.drawTextWithShadow(textRenderer, "HIT PARTICLES", px + 8, oy + 8, kolorGui());
-                context.drawTextWithShadow(textRenderer, "Kształt", px + 8, oy + 22, 0x9AA7B8);
-                context.drawTextWithShadow(textRenderer, "Kolor", px + 8, oy + 70, 0x9AA7B8);
+                napis(context, textRenderer, "HIT PARTICLES", px + 8, oy + 8, kolorGui());
+                napis(context, textRenderer, "Kształt", px + 8, oy + 22, 0x9AA7B8);
+                napis(context, textRenderer, "Kolor", px + 8, oy + 70, 0x9AA7B8);
                 for (int i = 0; i < KOLORY.length; i++) {
                     pole(context, px + 9 + i * 19, oy + 82, 13, 12, 3, 0xFF000000 | KOLORY[i]);
                 }
             } else if (panel == 2) {
-                context.drawTextWithShadow(textRenderer, "CZĄSTKI", px + 8, oy + 8, kolorGui());
-                context.drawTextWithShadow(textRenderer, "Kształt", px + 8, oy + 22, 0x9AA7B8);
-                context.drawTextWithShadow(textRenderer, "Kolor", px + 8, oy + 70, 0x9AA7B8);
+                napis(context, textRenderer, "CZĄSTKI", px + 8, oy + 8, kolorGui());
+                napis(context, textRenderer, "Kształt", px + 8, oy + 22, 0x9AA7B8);
+                napis(context, textRenderer, "Kolor", px + 8, oy + 70, 0x9AA7B8);
                 for (int i = 0; i < KOLORY.length; i++) {
                     pole(context, px + 9 + i * 19, oy + 82, 13, 12, 3, 0xFF000000 | KOLORY[i]);
                 }
@@ -1126,7 +1206,7 @@ public class GeneratorScreen extends Screen {
 
     private void rysujWyglad(DrawContext context) {
         int x = lewo + 100;
-        context.drawTextWithShadow(textRenderer, "Kolor GUI", x, gora + 40, 0xDDDDDD);
+        napis(context, textRenderer, "Kolor GUI", x, gora + 40, 0xDDDDDD);
         for (int i = 0; i < KOLORY.length; i++) {
             pole(context, x + 3 + i * 19, gora + 55, 11, 9, 3, 0xFF000000 | KOLORY[i]);
         }
@@ -1145,15 +1225,15 @@ public class GeneratorScreen extends Screen {
         for (int i = 0; i < 3; i++) {
             pole(context, px + szer / 4 + 3 + i * (szer * 7 / 30), py + wys / 3, szer / 5, wys / 2, 2, 0x70000000 | (kolorGui() & 0xFFFFFF));
         }
-        context.drawTextWithShadow(textRenderer, "Tło GUI", x, gora + 160, 0xDDDDDD);
+        napis(context, textRenderer, "Tło GUI", x, gora + 160, 0xDDDDDD);
     }
 
     private void rysujOpcje(DrawContext context, int x) {
         String numer = aktualny() == null ? "brak" : (wybrany + 1) + " / " + Zapis.LISTA.size();
-        context.drawCenteredTextWithShadow(textRenderer, numer, x + 56, oy + 7, 0xFFFFFF);
-        context.drawTextWithShadow(textRenderer, "Róg 1 (x y z)", x + 6, oy + 40, 0xAAAAAA);
-        context.drawTextWithShadow(textRenderer, "Róg 2 (x y z)", x + 6, oy + 70, 0xAAAAAA);
-        context.drawTextWithShadow(textRenderer, "Kolor ramek", x + 6, oy + 155, 0xAAAAAA);
+        srodek(context, textRenderer, numer, x + 56, oy + 7, 0xFFFFFF);
+        napis(context, textRenderer, "Róg 1 (x y z)", x + 6, oy + 40, 0xAAAAAA);
+        napis(context, textRenderer, "Róg 2 (x y z)", x + 6, oy + 70, 0xAAAAAA);
+        napis(context, textRenderer, "Kolor ramek", x + 6, oy + 155, 0xAAAAAA);
         for (int i = 0; i < KOLORY.length; i++) {
             int sx = x + 7 + i * 19;
             pole(context, sx + 2, oy + 168, 13, 13, 3, 0xFF000000 | KOLORY[i]);
@@ -1162,7 +1242,7 @@ public class GeneratorScreen extends Screen {
                 rama(context, sx, oy + 166, 17, 17, 4, 0xFFFFFFFF);
             }
         }
-        context.drawTextWithShadow(textRenderer, info, x + 6, oy + 191, 0xFFFF55);
+        napis(context, textRenderer, info, x + 6, oy + 191, 0xFFFF55);
     }
 
     @Override
@@ -1187,13 +1267,32 @@ public class GeneratorScreen extends Screen {
                         zaznaczony ? alfa(0x50, akcent) : 0x18FFFFFF);
             }
             if (zaznaczony) pole(context, getX() - 2, getY() + 4, 3, getHeight() - 8, 1, akcent);
-            context.drawTextWithShadow(MinecraftClient.getInstance().textRenderer, getMessage(),
-                    getX() + 10, getY() + 5, zaznaczony ? 0xFFFFFF : 0xB4B7C9);
+            pole(context, getX() + 5, getY() + 3, 11, 11, 5, zaznaczony ? akcent : 0x22FFFFFF);
+            pole(context, getX() + 9, getY() + 7, 3, 3, 1, 0xFFFFFFFF);
+            napis(context, MinecraftClient.getInstance().textRenderer, getMessage(),
+                    getX() + 21, getY() + 5, zaznaczony ? 0xFFFFFF : 0xB4B7C9);
+        }
+    }
+
+    /** Zaokraglony suwak. */
+    private abstract static class Gladki extends SliderWidget {
+        Gladki(int x, int y, int szer, int wys, Text tekst, double wartosc) {
+            super(x, y, szer, wys, tekst, wartosc);
+        }
+
+        @Override
+        public void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
+            int x = getX(), y = getY(), w = getWidth(), h = getHeight();
+            pole(context, x, y, w, h, h / 2, 0xFF262735);
+            int dl = h + (int) Math.round(value * (w - h));
+            pole(context, x, y, dl, h, h / 2, alfa(0x90, akcent));
+            pole(context, x + dl - h + 2, y + 2, h - 4, h - 4, (h - 4) / 2, 0xFFFFFFFF);
+            srodek(context, MinecraftClient.getInstance().textRenderer, getMessage(), x + w / 2, y + (h - 8) / 2, 0xFFFFFF);
         }
     }
 
     /** Suwak aspect ratio od 0.50 do 5.00, co 0.05. */
-    private static class Proporcje extends SliderWidget {
+    private static class Proporcje extends Gladki {
         Proporcje(int x, int y, int szer, int wys) {
             super(x, y, szer, wys, Text.empty(), (Zapis.WYGLAD.proporcje - 0.5) / 4.5);
             updateMessage();
@@ -1216,7 +1315,7 @@ public class GeneratorScreen extends Screen {
     }
 
     /** Suwak z nazwa i wartoscia, co 0.05. */
-    private static class Suwak extends SliderWidget {
+    private static class Suwak extends Gladki {
         private final String nazwa;
         private final float min;
         private final float max;
@@ -1250,7 +1349,7 @@ public class GeneratorScreen extends Screen {
     }
 
     /** Niski suwak 0..1 z nazwa. */
-    private static class Pasek extends SliderWidget {
+    private static class Pasek extends Gladki {
         private final String nazwa;
         private final Consumer<Float> zmiana;
 
@@ -1329,17 +1428,19 @@ public class GeneratorScreen extends Screen {
             int[][] barwy = obraz();
             for (int i = 0; i < SZER; i++) {
                 for (int j = 0; j < WYS; j++) {
+                    int dx = Math.max(0, 5 - Math.min(i, SZER - 1 - i)), dy = Math.max(0, 5 - Math.min(j, WYS - 1 - j));
+                    if (dx * dx + dy * dy > 26) continue;
                     context.fill(x + i, y + j, x + i + 1, y + j + 1, barwy[i][j]);
                 }
             }
-            context.fill(x, y + 14, x + 75, y + 22, 0xB0000000);
-            context.drawCenteredTextWithShadow(MinecraftClient.getInstance().textRenderer, podpis(),
+            pole(context, x, y + 12, 75, 10, 5, 0xB0000000);
+            srodek(context, MinecraftClient.getInstance().textRenderer, podpis(),
                     x + 37, y + 14, 0xFFFFFF);
             if (zaznaczony) {
-                rama(context, x - 1, y - 1, 77, 24, 3, akcent);
-                rama(context, x, y, 75, 22, 2, 0xFFFFFFFF);
+                rama(context, x - 1, y - 1, 77, 24, 6, akcent);
+                rama(context, x, y, 75, 22, 5, 0xFFFFFFFF);
             } else if (isHovered()) {
-                rama(context, x, y, 75, 22, 2, 0xC0FFFFFF);
+                rama(context, x, y, 75, 22, 5, 0xC0FFFFFF);
             }
         }
     }
@@ -1365,11 +1466,11 @@ public class GeneratorScreen extends Screen {
             int y = getY();
             int w = getWidth();
             int h = getHeight();
-            if (isHovered()) poswiata(context, x, y, w, h, 4, akcent, 3);
+            if (isHovered()) poswiata(context, x, y, w, h, h / 2, akcent, 2);
             int tlo = zaznaczony ? alfa(0x55, akcent) : isHovered() ? 0x34FFFFFF : 0x18FFFFFF;
-            pole(context, x, y, w, h, 4, tlo);
-            rama(context, x, y, w, h, 4, zaznaczony || isHovered() ? akcent : 0x2CFFFFFF);
-            context.drawCenteredTextWithShadow(MinecraftClient.getInstance().textRenderer,
+            pole(context, x, y, w, h, h / 2, tlo);
+            rama(context, x, y, w, h, h / 2, zaznaczony || isHovered() ? akcent : 0x2CFFFFFF);
+            srodek(context, MinecraftClient.getInstance().textRenderer,
                     getMessage(), x + w / 2, y + (h - 8) / 2,
                     zaznaczony || isHovered() ? 0xFFFFFF : 0xD5DCE8);
         }
