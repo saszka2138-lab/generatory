@@ -72,6 +72,45 @@ public class Zapis {
             case "ksiezyc" -> w.ksiezyc = !w.ksiezyc;
             case "mglawica" -> w.mglawica = !w.mglawica;
             case "spadajace" -> w.spadajace = !w.spadajace;
+            case "gwiazdy" -> w.gwiazdy = (w.gwiazdy + 1) % 4;
+            case "rgwiazd" -> w.rozmiarGwiazd = (w.rozmiarGwiazd + 1) % 3;
+            case "krycie" -> w.krycie = w.krycie >= 100 ? 25 : w.krycie + 25;
+            case "wielkosc" -> w.rozmiarCzastek = (w.rozmiarCzastek + 1) % 4;
+            case "odstep" -> w.odstep = (w.odstep + 1) % 4;
+            case "hwielkosc" -> w.rozmiarHit = (w.rozmiarHit + 1) % 4;
+            case "reset" -> w.proporcje = 1f;
+            case "szklo" -> w.matowy = false;
+            case "matowy" -> w.matowy = true;
+            // opcje generatorow z klawisza dzialaja na wszystkie generatory
+            case "gwl" -> { LISTA.forEach(g -> g.wlaczony = !g.wlaczony); zapisz(); }
+            case "gsciany" -> { LISTA.forEach(g -> g.przezSciany = !g.przezSciany); zapisz(); }
+            case "glinia" -> { LISTA.forEach(g -> g.grubosc = g.grubosc % 5 + 1); zapisz(); }
+            case "gobszar" -> { LISTA.forEach(g -> g.calyObszar = !g.calyObszar); zapisz(); }
+            default -> wybierz(id);
+        }
+    }
+
+    /** Bindy z wartoscia, np. "styl:3". */
+    private static void wybierz(String id) {
+        String[] czesci = id.split(":");
+        if (czesci.length != 2) return;
+        Wyglad w = WYGLAD;
+        int n;
+        try {
+            n = Integer.parseInt(czesci[1]);
+        } catch (NumberFormatException e) {
+            return;
+        }
+        switch (czesci[0]) {
+            case "styl" -> { w.stylNieba = n; w.niebo = true; }
+            case "ksztalt" -> w.stylCzastek = n;
+            case "kolor" -> w.kolorCzastek = n;
+            case "hksztalt" -> w.stylHit = n;
+            case "hkolor" -> w.kolorHit = n;
+            case "gwkolor" -> w.kolorGwiazd = n;
+            case "gui" -> w.kolor = n;
+            case "skala" -> w.skala = n;
+            case "gkolor" -> { LISTA.forEach(g -> g.kolor = n); zapisz(); }
             default -> { }
         }
     }

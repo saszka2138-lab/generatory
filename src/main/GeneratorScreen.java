@@ -97,22 +97,22 @@ public class GeneratorScreen extends Screen {
     private void initWyglad() {
         Zapis.Wyglad w = Zapis.WYGLAD;
         int x = lewo + 100;
-        wyborWygladu("Jak generator", x, 32, 150, () -> w.kolor = -1, () -> w.kolor == -1);
+        bindowalny(wyborWygladu("Jak generator", x, 32, 150, () -> w.kolor = -1, () -> w.kolor == -1), "gui:-1");
         for (int i = 0; i < KOLORY.length; i++) {
             int kolor = KOLORY[i];
-            wyborWygladu("", x + i * 19, 50, 17, () -> w.kolor = kolor, () -> w.kolor == kolor);
+            bindowalny(wyborWygladu("", x + i * 19, 50, 17, () -> w.kolor = kolor, () -> w.kolor == kolor), "gui:" + kolor);
         }
         int[] skale = {75, 100, 125, 150};
         for (int i = 0; i < skale.length; i++) {
             int procent = skale[i];
-            wyborWygladu(procent + "%", x + i * 38, 81, 36, () -> w.skala = procent, () -> w.skala == procent);
+            bindowalny(wyborWygladu(procent + "%", x + i * 38, 81, 36, () -> w.skala = procent, () -> w.skala == procent), "skala:" + procent);
         }
-        wyborWygladu("Szkło", x, 111, 74, () -> w.matowy = false, () -> !w.matowy);
-        wyborWygladu("Matowy", x + 76, 111, 74, () -> w.matowy = true, () -> w.matowy);
+        bindowalny(wyborWygladu("Szkło", x, 111, 74, () -> w.matowy = false, () -> !w.matowy), "szklo");
+        bindowalny(wyborWygladu("Matowy", x + 76, 111, 74, () -> w.matowy = true, () -> w.matowy), "matowy");
     }
 
-    private void wyborWygladu(String tekst, int x, int y, int szer, Runnable akcja, BooleanSupplier wybrane) {
-        addDrawableChild(new Szklany(x, gora + y + 26, szer, 15, Text.literal(tekst), b -> {
+    private Szklany wyborWygladu(String tekst, int x, int y, int szer, Runnable akcja, BooleanSupplier wybrane) {
+        return addDrawableChild(new Szklany(x, gora + y + 26, szer, 15, Text.literal(tekst), b -> {
             akcja.run();
             Zapis.zapiszWyglad();
             clearAndInit();
@@ -137,8 +137,8 @@ public class GeneratorScreen extends Screen {
                 clearAndInit();
             }, () -> stronaNieba == nr));
         }
-        opcjaNieba(w.niebo ? "Niebo włączone" : "Niebo wyłączone", 6, 170, 152,
-                () -> w.niebo = !w.niebo, () -> w.niebo);
+        bindowalny(opcjaNieba(w.niebo ? "Niebo włączone" : "Niebo wyłączone", 6, 170, 152,
+                () -> w.niebo = !w.niebo, () -> w.niebo), "kafelek1");
         if (stronaNieba == 0) {
             for (int i = 0; i < Niebo.NAZWY.length; i++) {
                 int styl = i;
@@ -159,72 +159,72 @@ public class GeneratorScreen extends Screen {
             przelacznik("spadajace", "Spadające gwiazdy", 6, 113, 152, () -> w.spadajace);
             for (int i = 0; i < KOLORY_GWIAZD.length; i++) {
                 int kolor = KOLORY_GWIAZD[i];
-                opcjaNieba("", 7 + i * 19, 150, 17, () -> w.kolorGwiazd = kolor, () -> w.kolorGwiazd == kolor);
+                bindowalny(opcjaNieba("", 7 + i * 19, 150, 17, () -> w.kolorGwiazd = kolor, () -> w.kolorGwiazd == kolor), "gwkolor:" + kolor);
             }
             return;
         }
         String[] ilosc = {"brak", "mało", "dużo", "mnóstwo"};
         String[] rozmiar = {"małe", "średnie", "duże"};
-        opcjaNieba("Gwiazdy: " + ilosc[Math.floorMod(w.gwiazdy, 4)], 6, 33, 152,
-                () -> w.gwiazdy = (w.gwiazdy + 1) % 4, () -> false);
-        opcjaNieba("Rozmiar: " + rozmiar[Math.floorMod(w.rozmiarGwiazd, 3)], 6, 53, 152,
-                () -> w.rozmiarGwiazd = (w.rozmiarGwiazd + 1) % 3, () -> false);
+        bindowalny(opcjaNieba("Gwiazdy: " + ilosc[Math.floorMod(w.gwiazdy, 4)], 6, 33, 152,
+                () -> w.gwiazdy = (w.gwiazdy + 1) % 4, () -> false), "gwiazdy");
+        bindowalny(opcjaNieba("Rozmiar: " + rozmiar[Math.floorMod(w.rozmiarGwiazd, 3)], 6, 53, 152,
+                () -> w.rozmiarGwiazd = (w.rozmiarGwiazd + 1) % 3, () -> false), "rgwiazd");
         przelacznik("mruganie", "Mruganie", 6, 73, 75, () -> w.mruganie);
         przelacznik("obrot", "Obrót", 83, 73, 75, () -> w.obrot);
-        opcjaNieba("Krycie: " + w.krycie + "%", 6, 93, 152,
-                () -> w.krycie = w.krycie >= 100 ? 25 : w.krycie + 25, () -> false);
+        bindowalny(opcjaNieba("Krycie: " + w.krycie + "%", 6, 93, 152,
+                () -> w.krycie = w.krycie >= 100 ? 25 : w.krycie + 25, () -> false), "krycie");
     }
 
     private void initAspect() {
         Zapis.Wyglad w = Zapis.WYGLAD;
         wysuwany(new Proporcje(ox + 7, oy + 40, 150, 16));
-        opcjaNieba("Reset (1.0)", 6, 64, 152, () -> w.proporcje = 1f, () -> false);
-        opcjaNieba(w.aspect ? "Aspect ratio włączone" : "Aspect ratio wyłączone", 6, 170, 152,
-                () -> w.aspect = !w.aspect, () -> w.aspect);
+        bindowalny(opcjaNieba("Reset (1.0)", 6, 64, 152, () -> w.proporcje = 1f, () -> false), "reset");
+        bindowalny(opcjaNieba(w.aspect ? "Aspect ratio włączone" : "Aspect ratio wyłączone", 6, 170, 152,
+                () -> w.aspect = !w.aspect, () -> w.aspect), "kafelek3");
     }
 
     private void initHit() {
         Zapis.Wyglad w = Zapis.WYGLAD;
         for (int i = 0; i < Efekty.CZASTKI.length; i++) {
             int ksztalt = i;
-            opcjaNieba(Efekty.CZASTKI[i], 6 + (i % 2) * 77, 33 + (i / 2) * 18, 75,
-                    () -> w.stylHit = ksztalt, () -> w.stylHit == ksztalt);
+            bindowalny(opcjaNieba(Efekty.CZASTKI[i], 6 + (i % 2) * 77, 33 + (i / 2) * 18, 75,
+                    () -> w.stylHit = ksztalt, () -> w.stylHit == ksztalt), "hksztalt:" + ksztalt);
         }
         for (int i = 0; i < KOLORY.length; i++) {
             int kolor = KOLORY[i];
-            opcjaNieba("", 7 + i * 19, 80, 17, () -> w.kolorHit = kolor, () -> w.kolorHit == kolor);
+            bindowalny(opcjaNieba("", 7 + i * 19, 80, 17, () -> w.kolorHit = kolor, () -> w.kolorHit == kolor), "hkolor:" + kolor);
         }
         String[] wielkosc = {"małe", "średnie", "duże", "ogromne"};
-        opcjaNieba("Wielkość: " + wielkosc[Math.floorMod(w.rozmiarHit, 4)], 6, 103, 152,
-                () -> w.rozmiarHit = (w.rozmiarHit + 1) % 4, () -> false);
-        opcjaNieba(w.uderzenie ? "Po hicie włączone" : "Po hicie wyłączone", 6, 170, 152,
-                () -> w.uderzenie = !w.uderzenie, () -> w.uderzenie);
+        bindowalny(opcjaNieba("Wielkość: " + wielkosc[Math.floorMod(w.rozmiarHit, 4)], 6, 103, 152,
+                () -> w.rozmiarHit = (w.rozmiarHit + 1) % 4, () -> false), "hwielkosc");
+        bindowalny(opcjaNieba(w.uderzenie ? "Hit particles włączone" : "Hit particles wyłączone", 6, 170, 152,
+                () -> w.uderzenie = !w.uderzenie, () -> w.uderzenie), "kafelek4");
     }
 
     private void initCzastki() {
         Zapis.Wyglad w = Zapis.WYGLAD;
         for (int i = 0; i < Efekty.CZASTKI.length; i++) {
             int ksztalt = i;
-            opcjaNieba(Efekty.CZASTKI[i], 6 + (i % 2) * 77, 33 + (i / 2) * 18, 75,
-                    () -> w.stylCzastek = ksztalt, () -> w.stylCzastek == ksztalt);
+            bindowalny(opcjaNieba(Efekty.CZASTKI[i], 6 + (i % 2) * 77, 33 + (i / 2) * 18, 75,
+                    () -> w.stylCzastek = ksztalt, () -> w.stylCzastek == ksztalt), "ksztalt:" + ksztalt);
         }
         for (int i = 0; i < KOLORY.length; i++) {
             int kolor = KOLORY[i];
-            opcjaNieba("", 7 + i * 19, 80, 17, () -> w.kolorCzastek = kolor, () -> w.kolorCzastek == kolor);
+            bindowalny(opcjaNieba("", 7 + i * 19, 80, 17, () -> w.kolorCzastek = kolor, () -> w.kolorCzastek == kolor), "kolor:" + kolor);
         }
         String[] wielkosc = {"małe", "średnie", "duże", "ogromne"};
         String[] odstep = {"gęsto", "normalnie", "luźno", "rzadko"};
-        opcjaNieba("Wielkość: " + wielkosc[Math.floorMod(w.rozmiarCzastek, 4)], 6, 103, 152,
-                () -> w.rozmiarCzastek = (w.rozmiarCzastek + 1) % 4, () -> false);
-        opcjaNieba("Odstęp: " + odstep[Math.floorMod(w.odstep, 4)], 6, 123, 152,
-                () -> w.odstep = (w.odstep + 1) % 4, () -> false);
+        bindowalny(opcjaNieba("Wielkość: " + wielkosc[Math.floorMod(w.rozmiarCzastek, 4)], 6, 103, 152,
+                () -> w.rozmiarCzastek = (w.rozmiarCzastek + 1) % 4, () -> false), "wielkosc");
+        bindowalny(opcjaNieba("Odstęp: " + odstep[Math.floorMod(w.odstep, 4)], 6, 123, 152,
+                () -> w.odstep = (w.odstep + 1) % 4, () -> false), "odstep");
         przelacznik("spadanie", "Spadanie", 6, 143, 152, () -> w.spadanie);
-        opcjaNieba(w.czastki ? "Cząstki włączone" : "Cząstki wyłączone", 6, 170, 152,
-                () -> w.czastki = !w.czastki, () -> w.czastki);
+        bindowalny(opcjaNieba(w.czastki ? "Cząstki włączone" : "Cząstki wyłączone", 6, 170, 152,
+                () -> w.czastki = !w.czastki, () -> w.czastki), "kafelek2");
     }
 
-    private void opcjaNieba(String tekst, int x, int y, int szer, Runnable akcja, BooleanSupplier wybrane) {
-        wysuwany(new Szklany(ox + x, oy + y, szer, 16, Text.literal(tekst), b -> {
+    private Szklany opcjaNieba(String tekst, int x, int y, int szer, Runnable akcja, BooleanSupplier wybrane) {
+        return wysuwany(new Szklany(ox + x, oy + y, szer, 16, Text.literal(tekst), b -> {
             akcja.run();
             Zapis.zapiszWyglad();
             clearAndInit();
@@ -238,15 +238,25 @@ public class GeneratorScreen extends Screen {
             Zapis.zapiszWyglad();
             clearAndInit();
         }, wlaczone);
+        bindowalny(s, id);
+        wysuwany(s);
+    }
+
+    /** Pozwala zbindowac przycisk scrollem i pokazuje przypisany klawisz. */
+    private void bindowalny(Szklany s, String id) {
         s.bindId = id;
-        Integer kod = Zapis.WYGLAD.klawisze.get(id);
         if (id.equals(czekaOpcja)) {
             s.setMessage(Text.literal("..."));
-        } else if (kod != null) {
-            String klawisz = InputUtil.fromKeyCode(kod, 0).getLocalizedText().getString();
-            s.setMessage(Text.literal(textRenderer.trimToWidth(tekst + " [" + klawisz + "]", szer - 4)));
+        } else if (Zapis.WYGLAD.klawisze.containsKey(id)) {
+            String klawisz = "[" + nazwa(Zapis.WYGLAD.klawisze.get(id)) + "]";
+            String tekst = s.getMessage().getString();
+            s.setMessage(Text.literal(textRenderer.trimToWidth(
+                    tekst.isEmpty() ? klawisz : tekst + " " + klawisz, s.getWidth() - 2)));
         }
-        wysuwany(s);
+    }
+
+    private static String nazwa(int kod) {
+        return InputUtil.fromKeyCode(kod, 0).getLocalizedText().getString();
     }
 
     private void initOpcje() {
@@ -284,28 +294,32 @@ public class GeneratorScreen extends Screen {
         przycisk("Patrzę", 110, 80, 48, 15, () -> zaznacz(2));
         przycisk("Zapisz kordy", 6, 99, 152, 15, this::zapiszWpisane);
 
-        opcja(6, 118, g -> g.wlaczony ? "Włączony" : "Wyłączony", g -> g.wlaczony = !g.wlaczony);
-        opcja(83, 118, g -> "Ściany: " + (g.przezSciany ? "tak" : "nie"), g -> g.przezSciany = !g.przezSciany);
-        opcja(6, 136, g -> "Linia: " + g.grubosc, g -> g.grubosc = g.grubosc % 5 + 1);
-        opcja(83, 136, g -> g.calyObszar ? "Cały obszar" : "Bloki", g -> g.calyObszar = !g.calyObszar);
+        opcja(6, 118, "gwl", g -> g.wlaczony ? "Włączony" : "Wyłączony", g -> g.wlaczony = !g.wlaczony);
+        opcja(83, 118, "gsciany", g -> "Ściany: " + (g.przezSciany ? "tak" : "nie"), g -> g.przezSciany = !g.przezSciany);
+        opcja(6, 136, "glinia", g -> "Linia: " + g.grubosc, g -> g.grubosc = g.grubosc % 5 + 1);
+        opcja(83, 136, "gobszar", g -> g.calyObszar ? "Cały obszar" : "Bloki", g -> g.calyObszar = !g.calyObszar);
 
         for (int i = 0; i < KOLORY.length; i++) {
             int kolor = KOLORY[i];
-            wysuwany(new Szklany(ox + 7 + i * 19, oy + 166, 17, 17, Text.empty(), b -> {
+            Szklany s = new Szklany(ox + 7 + i * 19, oy + 166, 17, 17, Text.empty(), b -> {
                 aktualnyLubNowy().kolor = kolor;
                 Zapis.zapisz();
-            }));
+            });
+            bindowalny(s, "gkolor:" + kolor);
+            wysuwany(s);
         }
     }
 
-    private void opcja(int x, int y, Function<Generator, String> napis, Consumer<Generator> zmiana) {
+    private void opcja(int x, int y, String id, Function<Generator, String> napis, Consumer<Generator> zmiana) {
         Generator teraz = aktualny() == null ? new Generator() : aktualny();
-        wysuwany(new Szklany(ox + x, oy + y, 75, 15, Text.literal(napis.apply(teraz)), b -> {
+        Szklany s = new Szklany(ox + x, oy + y, 75, 15, Text.literal(napis.apply(teraz)), b -> {
             Generator g = aktualnyLubNowy();
             zmiana.accept(g);
             Zapis.zapisz();
-            b.setMessage(Text.literal(napis.apply(g)));
-        }));
+            clearAndInit();
+        });
+        bindowalny(s, id);
+        wysuwany(s);
     }
 
     private void przycisk(String tekst, int x, int y, int szer, int wys, Runnable akcja) {
@@ -543,7 +557,7 @@ public class GeneratorScreen extends Screen {
             kartaModulu(context, 1, "Niebo", "Własne", "niebo", w.niebo, mouseX, mouseY);
             kartaModulu(context, 2, "Cząstki", "Ozdoby", "wokół ciebie", w.czastki, mouseX, mouseY);
             kartaModulu(context, 3, "Aspect ratio", "Proporcje", "obrazu", w.aspect, mouseX, mouseY);
-            kartaModulu(context, 4, "Po hicie", "Cząstki po", "uderzeniu", w.uderzenie, mouseX, mouseY);
+            kartaModulu(context, 4, "Hit particles", "Cząstki po", "uderzeniu", w.uderzenie, mouseX, mouseY);
         }
 
         if (opcje) {
@@ -628,13 +642,16 @@ public class GeneratorScreen extends Screen {
         double mx = x / skala;
         double my = y / skala;
         if (button == 2) {
-            for (ClickableWidget widget : wysuwane) {
-                if (widget instanceof Szklany s && s.bindId != null && s.isMouseOver(mx, my)) {
-                    czekaOpcja = s.bindId;
-                    czekaNaBind = -1;
-                    clearAndInit();
-                    return true;
-                }
+            for (Object widget : children()) {
+                String id = widget instanceof Szklany s && s.isMouseOver(mx, my) ? s.bindId
+                        : widget instanceof Miniatura m && m.isMouseOver(mx, my) ? "styl:" + m.styl : null;
+                if (id == null) continue;
+                czekaOpcja = null;
+                czekaNaBind = -1;
+                if (id.startsWith("kafelek")) czekaNaBind = Integer.parseInt(id.substring(7));
+                else czekaOpcja = id;
+                clearAndInit();
+                return true;
             }
         }
         if (naKarcie(0, mx, my)) {
@@ -773,6 +790,11 @@ public class GeneratorScreen extends Screen {
         context.drawTextWithShadow(textRenderer,
                 zakladkaWyglad ? "kolor, skala i tło" : "LPM włącz • PPM ustawienia • scroll bind",
                 lewo + 98, gora + 23, 0x8D8690);
+        if (czekaOpcja != null || czekaNaBind != -1) {
+            context.drawTextWithShadow(textRenderer, "Naciśnij klawisz (Esc usuwa)", lewo + 98, gora + 194, 0xFFFF55);
+        } else {
+            context.drawTextWithShadow(textRenderer, "Scroll na opcji = ustaw bind", lewo + 98, gora + 194, 0x8D8690);
+        }
         if (zakladkaWyglad) rysujWyglad(context);
         if (opcje) {
             int px = ox + przesuniecie();
@@ -792,7 +814,7 @@ public class GeneratorScreen extends Screen {
                 context.drawTextWithShadow(textRenderer, "ASPECT RATIO", px + 8, oy + 8, kolorGui());
                 context.drawTextWithShadow(textRenderer, "<1 szerzej, >1 węziej", px + 5, oy + 26, 0x9AA7B8);
             } else if (panel == 4) {
-                context.drawTextWithShadow(textRenderer, "PO HICIE", px + 8, oy + 8, kolorGui());
+                context.drawTextWithShadow(textRenderer, "HIT PARTICLES", px + 8, oy + 8, kolorGui());
                 context.drawTextWithShadow(textRenderer, "Kształt", px + 8, oy + 22, 0x9AA7B8);
                 context.drawTextWithShadow(textRenderer, "Kolor", px + 8, oy + 70, 0x9AA7B8);
                 for (int i = 0; i < KOLORY.length; i++) {
@@ -930,6 +952,12 @@ public class GeneratorScreen extends Screen {
             return GOTOWE[styl] = barwy;
         }
 
+        private Text podpis() {
+            Integer kod = Zapis.WYGLAD.klawisze.get("styl:" + styl);
+            return kod == null ? getMessage()
+                    : Text.literal(getMessage().getString() + " [" + nazwa(kod) + "]");
+        }
+
         @Override
         protected void renderWidget(DrawContext context, int mouseX, int mouseY, float delta) {
             int x = getX();
@@ -942,7 +970,7 @@ public class GeneratorScreen extends Screen {
                 }
             }
             context.fill(x, y + 14, x + 75, y + 22, 0xB0000000);
-            context.drawCenteredTextWithShadow(MinecraftClient.getInstance().textRenderer, getMessage(),
+            context.drawCenteredTextWithShadow(MinecraftClient.getInstance().textRenderer, podpis(),
                     x + 37, y + 14, 0xFFFFFF);
             if (zaznaczony) {
                 rama(context, x - 1, y - 1, 77, 24, 3, akcent);
