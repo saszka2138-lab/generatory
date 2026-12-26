@@ -5,6 +5,12 @@ public class Generator {
     public int[] rog1;
     public int[] rog2;
     public String wymiar;
+    public int kolor = 0x55FF55;
+    public String nazwa = "";
+    public boolean wlaczony = true;
+    public boolean przezSciany = true;
+    public boolean calyObszar = false;
+    public int grubosc = 2;
 
     public static final long MAX_BLOKOW = 32768;
 

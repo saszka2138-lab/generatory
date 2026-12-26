@@ -17,7 +17,35 @@ public class Zapis {
 
     public static final List<Generator> LISTA = new ArrayList<>();
 
+    /** Ustawienia wygladu okna. */
+    public static class Wyglad {
+        public int kolor = -1; // -1 = taki jak wybrany generator
+        public int skala = 100;
+        public boolean matowy = false;
+        public boolean aktywny = true; // caly modul Generatory
+        public int bind = -1;          // klawisz wlacz/wylacz, -1 = brak
+    }
+
+    private static final Path PLIK_GUI = FabricLoader.getInstance().getConfigDir().resolve("generatory-gui.json");
+    public static Wyglad WYGLAD = new Wyglad();
+
+    public static void zapiszWyglad() {
+        try {
+            Files.writeString(PLIK_GUI, GSON.toJson(WYGLAD));
+        } catch (IOException e) {
+            System.err.println("[Generatory] Nie mozna zapisac wygladu: " + e);
+        }
+    }
+
     public static void wczytaj() {
+        try {
+            if (Files.exists(PLIK_GUI)) {
+                Wyglad w = GSON.fromJson(Files.readString(PLIK_GUI), Wyglad.class);
+                if (w != null) WYGLAD = w;
+            }
+        } catch (IOException | RuntimeException e) {
+            System.err.println("[Generatory] Nie mozna wczytac wygladu: " + e);
+        }
         if (!Files.exists(PLIK)) return;
         try {
             List<Generator> dane = GSON.fromJson(Files.readString(PLIK),
