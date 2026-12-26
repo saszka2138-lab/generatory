@@ -211,6 +211,15 @@ public class GeneratorScreen extends Screen {
         Zapis.Wyglad w = Zapis.WYGLAD;
         wysuwany(new Proporcje(ox + 7, oy + 40, 150, 16));
         bindowalny(opcjaNieba("Reset (1.0)", 6, 64, 152, () -> w.proporcje = 1f, () -> false), "reset");
+        String[] nazwy = {"4:3", "16:10", "5:4", "16:9"};
+        float[] wartosci = {0.75f, 0.9f, 0.703f, 1f};
+        for (int i = 0; i < nazwy.length; i++) {
+            float p = wartosci[i];
+            opcjaNieba(nazwy[i], 6 + (i % 2) * 77, 88 + (i / 2) * 20, 75, () -> {
+                w.proporcje = p;
+                w.aspect = true;
+            }, () -> w.aspect && Math.abs(w.proporcje - p) < 0.005f);
+        }
         bindowalny(opcjaNieba(w.aspect ? "Aspect ratio włączone" : "Aspect ratio wyłączone", 6, 170, 152,
                 () -> w.aspect = !w.aspect, () -> w.aspect), "kafelek3");
     }
@@ -639,8 +648,8 @@ public class GeneratorScreen extends Screen {
             kartaModulu(context, 5, "Item glow", "Wygląd", "przedmiotów", w.przedmioty, mouseX, mouseY);
             kartaModulu(context, 6, "Viewmodel", "Ręka jak", "w CS", w.viewmodel, mouseX, mouseY);
             // pasek przewijania
-            pole(context, lewo + 355, gora + 46, 3, 138, 1, 0x20FFFFFF);
-            pole(context, lewo + 355, gora + 46 + rzad * 138 / RZEDY, 3, 2 * 138 / RZEDY, 1, alfa(0xFF, k));
+            pole(context, lewo + 354, gora + 46, 5, 138, 2, 0x20FFFFFF);
+            pole(context, lewo + 354, gora + 46 + rzad * 138 / RZEDY, 5, 2 * 138 / RZEDY, 2, alfa(0xFF, k));
         }
 
         if (opcje) {
@@ -866,7 +875,7 @@ public class GeneratorScreen extends Screen {
     public boolean mouseScrolled(double x, double y, double poziomo, double pionowo) {
         double mx = x / skala;
         double my = y / skala;
-        if (!zakladkaWyglad && pionowo != 0 && mx >= lewo + 89 && mx < lewo + 360 && my >= gora && my < gora + 210) {
+        if (!zakladkaWyglad && pionowo != 0 && (!opcje || mx < ox)) {
             rzad = Math.max(0, Math.min(RZEDY - 2, rzad - (int) Math.signum(pionowo)));
             return true;
         }
