@@ -105,8 +105,8 @@ public class Dodatki {
         naZiemi = p.isOnGround();
         if (w.slad) SLAD.add(new Kolo(p.getPos(), teraz));
         else SLAD.clear();
-        SLAD.removeIf(wpis -> teraz - wpis.czas() > czasSladu());
-        KOLA.removeIf(wpis -> teraz - wpis.czas() > czasKola());
+        SLAD.removeIf(k -> teraz - k.czas() > czasSladu());
+        KOLA.removeIf(k -> teraz - k.czas() > czasKola());
 
         boolean pekanie = w.alertZbroi && peka(client);
         if (pekanie && !bylo && Opcje.o("al.dzwiek") == 1) p.playSound(SoundEvents.BLOCK_NOTE_BLOCK_BELL.value(), 1f, 1f);
